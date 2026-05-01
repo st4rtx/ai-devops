@@ -1,0 +1,9 @@
+"""Re-export models so Alembic autogenerate sees them."""
+from app.models.platform import Tenant, TenantMembership, User  # noqa: F401
+from app.models.tenant import (  # noqa: F401
+    AgentRun,
+    AuditLog,
+    Pipeline,
+    Project,
+    Repository,
+)
