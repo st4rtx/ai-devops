@@ -3,7 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID as PgUUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPKMixin
@@ -22,6 +22,7 @@ class Tenant(Base, UUIDPKMixin, TimestampMixin):
     plan: Mapped[str] = mapped_column(String(40), default="free", nullable=False)
     namespace: Mapped[str | None] = mapped_column(String(80))
     bucket: Mapped[str | None] = mapped_column(String(80))
+    sso_config: Mapped[dict | None] = mapped_column(JSONB, default=dict)
 
     memberships: Mapped[list["TenantMembership"]] = relationship(
         back_populates="tenant", cascade="all, delete-orphan"

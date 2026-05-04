@@ -27,6 +27,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
             request.url.path in PUBLIC_PATHS
             or request.url.path.startswith("/api/v1/auth/")
             or request.url.path.startswith("/api/v1/webhooks/")
+            or request.url.path.startswith("/api/v1/sso/")
         ):
             return await call_next(request)
 

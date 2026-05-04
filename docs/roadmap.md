@@ -54,10 +54,11 @@
 - [x] notifier برای Slack و باز کردن GitHub issue
 - [x] صفحات `/monitoring` و `/incidents`
 
-## فاز ۷ — Hardening
+## فاز ۷ — Hardening ✅
 
-- [ ] تست‌های end-to-end
-- [ ] audit logging کامل
-- [ ] SSO (SAML/OIDC)
-- [ ] billing
-- [ ] backup/DR per-tenant
+- [x] AuditMiddleware خودکار + سرویس audit + صفحه `/audit`
+- [x] SSO (OIDC) per-tenant + صفحه `/settings/sso`
+- [x] Billing: سه پلن، usage tracking، صفحه `/billing`
+- [x] Backup/DR per-tenant (`pg_dump` schema → S3/MinIO)
+- [x] SecurityHeaders + RateLimit middleware
+- [x] تست‌های e2e (smoke + DB)

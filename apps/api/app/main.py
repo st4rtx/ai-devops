@@ -9,6 +9,11 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.middleware import TenantMiddleware
+from app.core.security_middleware import (
+    AuditMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 
 configure_logging()
 logger = structlog.get_logger()
@@ -38,6 +43,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Order matters — outermost first.
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(
+    RateLimitMiddleware,
+    per_minute=settings.RATE_LIMIT_PER_MINUTE,
+    burst=settings.RATE_LIMIT_BURST,
+    burst_window_seconds=settings.RATE_LIMIT_BURST_WINDOW,
+)
+app.add_middleware(AuditMiddleware)
 app.add_middleware(TenantMiddleware)
 
 app.include_router(api_router, prefix="/api/v1")

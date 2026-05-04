@@ -59,6 +59,15 @@ class Settings(BaseSettings):
 
     # Public app URL (used in OAuth state and webhook URLs)
     APP_PUBLIC_URL: str = "http://localhost:8000"
+    WEB_PUBLIC_URL: str = "http://localhost:3000"
+
+    # Rate limiting
+    RATE_LIMIT_PER_MINUTE: int = 240
+    RATE_LIMIT_BURST: int = 60
+    RATE_LIMIT_BURST_WINDOW: float = 5.0
+
+    # Backup / DR
+    BACKUP_BUCKET_PREFIX: str = "backups-"
 
     # Observability backends (per-tenant clients fall back to demo mode if unset)
     PROMETHEUS_URL: str | None = None

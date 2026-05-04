@@ -3,7 +3,10 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     agents,
+    audit,
     auth,
+    backups,
+    billing,
     builds,
     deployments,
     events,
@@ -13,6 +16,7 @@ from app.api.v1.endpoints import (
     monitoring,
     projects,
     reviews,
+    sso,
     webhooks,
 )
 
@@ -32,3 +36,7 @@ api_router.include_router(builds.router, prefix="/builds", tags=["builds"])
 api_router.include_router(deployments.router, prefix="", tags=["deployments"])
 api_router.include_router(monitoring.router, prefix="", tags=["monitoring"])
 api_router.include_router(incidents.router, prefix="", tags=["incidents"])
+api_router.include_router(audit.router, prefix="", tags=["audit"])
+api_router.include_router(sso.router, prefix="", tags=["sso"])
+api_router.include_router(billing.router, prefix="", tags=["billing"])
+api_router.include_router(backups.router, prefix="", tags=["backups"])

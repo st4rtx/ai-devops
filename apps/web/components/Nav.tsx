@@ -26,6 +26,12 @@ export default function Nav() {
           <Link href="/incidents" className="hover:text-foreground">
             Incidents
           </Link>
+          <Link href="/audit" className="hover:text-foreground">
+            Audit
+          </Link>
+          <Link href="/billing" className="hover:text-foreground">
+            Billing
+          </Link>
           <Link href="/integrations/github" className="hover:text-foreground">
             Integrations
           </Link>

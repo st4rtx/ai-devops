@@ -218,6 +218,18 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
             );
             CREATE INDEX IF NOT EXISTS ix_alerts_name ON alerts (name);
             CREATE INDEX IF NOT EXISTS ix_alerts_fingerprint ON alerts (fingerprint);
+            CREATE TABLE IF NOT EXISTS usage_events (
+                id UUID PRIMARY KEY,
+                kind VARCHAR(60) NOT NULL,
+                quantity INTEGER NOT NULL DEFAULT 1,
+                actor_id UUID,
+                occurred_at TIMESTAMPTZ NOT NULL,
+                payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_usage_events_kind ON usage_events (kind);
+            CREATE INDEX IF NOT EXISTS ix_usage_events_occurred_at ON usage_events (occurred_at);
             """
         )
     )
