@@ -9,3 +9,4 @@ from app.models.tenant import (  # noqa: F401
     Project,
     Repository,
 )
+from app.models.build import BuildRun, Deployment, Environment  # noqa: F401

@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.agents.registry import get_agent
 from app.db.session import session_scope
+from app.models.build import BuildRun, Deployment
 from app.models.integration import PullRequestReview
 from app.models.platform import Tenant
 from app.models.tenant import AgentRun, Repository
@@ -65,6 +66,43 @@ async def _run(tenant_id: str, run_id: str) -> dict:
         run.output_payload = output
         run.finished_at = datetime.now(UTC)
         await session.flush()
+
+        # Persist BuildRun results.
+        if run.agent_type == "build_test":
+            inp = run.input_payload or {}
+            build_id = inp.get("build_run_id")
+            if build_id:
+                build = await session.get(BuildRun, UUID(build_id))
+                if build:
+                    build.status = "succeeded" if status == "succeeded" and (
+                        output.get("build_exit_code") == 0
+                        and output.get("test_exit_code") == 0
+                    ) else "failed"
+                    build.language = output.get("language")
+                    build.summary = output.get("summary")
+                    build.build_exit_code = output.get("build_exit_code")
+                    build.test_exit_code = output.get("test_exit_code")
+                    build.tests_passed = int(output.get("tests_passed") or 0)
+                    build.tests_failed = int(output.get("tests_failed") or 0)
+                    build.build_logs = output.get("build_logs")
+                    build.test_logs = output.get("test_logs")
+                    build.started_at = run.started_at
+                    build.finished_at = run.finished_at
+                    await session.flush()
+
+        # Persist Deployment results.
+        if run.agent_type == "deploy":
+            inp = run.input_payload or {}
+            dep_id = inp.get("deployment_id")
+            if dep_id:
+                dep = await session.get(Deployment, UUID(dep_id))
+                if dep:
+                    dep.status = status if status == "succeeded" else "failed"
+                    dep.logs = (output.get("logs") or "")[:50000]
+                    dep.notes = output.get("summary")
+                    dep.started_at = run.started_at
+                    dep.finished_at = run.finished_at
+                    await session.flush()
 
         # Special handling for code_review: persist PullRequestReview row.
         if run.agent_type == "code_review" and status == "succeeded":

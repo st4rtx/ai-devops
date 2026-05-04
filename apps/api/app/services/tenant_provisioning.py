@@ -118,6 +118,58 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             );
             CREATE INDEX IF NOT EXISTS ix_audit_logs_action ON audit_logs (action);
+            CREATE TABLE IF NOT EXISTS build_runs (
+                id UUID PRIMARY KEY,
+                repository_id UUID NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+                git_ref VARCHAR(255) NOT NULL DEFAULT 'main',
+                pr_number INTEGER,
+                triggered_by UUID,
+                status VARCHAR(40) NOT NULL DEFAULT 'pending',
+                language VARCHAR(40),
+                summary TEXT,
+                build_exit_code INTEGER,
+                test_exit_code INTEGER,
+                tests_passed INTEGER NOT NULL DEFAULT 0,
+                tests_failed INTEGER NOT NULL DEFAULT 0,
+                build_logs TEXT,
+                test_logs TEXT,
+                agent_run_id UUID,
+                started_at TIMESTAMPTZ,
+                finished_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_build_runs_repo ON build_runs (repository_id);
+            CREATE TABLE IF NOT EXISTS environments (
+                id UUID PRIMARY KEY,
+                name VARCHAR(80) NOT NULL UNIQUE,
+                kind VARCHAR(40) NOT NULL DEFAULT 'dev',
+                namespace VARCHAR(120) NOT NULL,
+                requires_approval BOOLEAN NOT NULL DEFAULT FALSE,
+                config JSONB NOT NULL DEFAULT '{}'::jsonb,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE TABLE IF NOT EXISTS deployments (
+                id UUID PRIMARY KEY,
+                environment_id UUID NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+                build_run_id UUID REFERENCES build_runs(id) ON DELETE SET NULL,
+                repository_id UUID REFERENCES repositories(id) ON DELETE SET NULL,
+                image VARCHAR(255),
+                git_ref VARCHAR(255),
+                strategy VARCHAR(40) NOT NULL DEFAULT 'rolling',
+                status VARCHAR(40) NOT NULL DEFAULT 'pending',
+                requested_by UUID,
+                approved_by UUID,
+                approved_at TIMESTAMPTZ,
+                logs TEXT,
+                notes TEXT,
+                started_at TIMESTAMPTZ,
+                finished_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_deployments_env ON deployments (environment_id);
             """
         )
     )

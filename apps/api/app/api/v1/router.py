@@ -4,6 +4,8 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     agents,
     auth,
+    builds,
+    deployments,
     events,
     integrations,
     members,
@@ -24,3 +26,5 @@ api_router.include_router(members.router, prefix="/members", tags=["members"])
 api_router.include_router(
     members.invitation_router, prefix="/invitations", tags=["invitations"]
 )
+api_router.include_router(builds.router, prefix="/builds", tags=["builds"])
+api_router.include_router(deployments.router, prefix="", tags=["deployments"])

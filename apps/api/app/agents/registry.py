@@ -1,13 +1,15 @@
 """Registry that maps agent_type -> StageAgent class."""
 from app.agents.base import StageAgent
+from app.agents.build_test import BuildTestAgent
 from app.agents.code_review import CodeReviewAgent
+from app.agents.deploy import DeployAgent
 from app.agents.planner import PlannerAgent
 
 REGISTRY: dict[str, type[StageAgent]] = {
     "planner": PlannerAgent,
     "code_review": CodeReviewAgent,
-    # TODO: register CoderAgent, BuildTestAgent, ReleaseAgent, DeployAgent,
-    # OperateAgent, MonitorAgent, FeedbackAgent, ...
+    "build_test": BuildTestAgent,
+    "deploy": DeployAgent,
 }
 
 

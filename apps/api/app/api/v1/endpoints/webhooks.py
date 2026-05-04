@@ -49,6 +49,7 @@ async def github_webhook(
         if not tenant:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Tenant not found")
         schema = tenant.schema_name
+        tenant_slug = tenant.slug
 
     async with session_scope(tenant_schema=schema) as session:
         repo = await session.get(Repository, repository_id)
@@ -72,7 +73,7 @@ async def github_webhook(
         if not integ:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "No GitHub integration")
 
-        run = AgentRun(
+        review_run = AgentRun(
             agent_type="code_review",
             status="pending",
             input_payload={
@@ -85,12 +86,43 @@ async def github_webhook(
                 "head_sha": pr["head"]["sha"],
             },
         )
-        session.add(run)
+        session.add(review_run)
         await session.flush()
-        run_id = str(run.id)
+        review_run_id = str(review_run.id)
 
-    # Enqueue Celery task.
+        # Also kick off a build+test for the PR head.
+        from app.models.build import BuildRun
+
+        build_row = BuildRun(
+            repository_id=repo.id,
+            git_ref=pr["head"]["ref"],
+            pr_number=pr["number"],
+            status="pending",
+        )
+        session.add(build_row)
+        await session.flush()
+
+        build_run = AgentRun(
+            agent_type="build_test",
+            status="pending",
+            input_payload={
+                "tenant_slug": tenant_slug,
+                "repository_id": str(repo.id),
+                "repo_full_name": repo_full_name,
+                "git_ref": pr["head"]["ref"],
+                "integration_id": str(integ.id),
+                "build_run_id": str(build_row.id),
+            },
+        )
+        session.add(build_run)
+        await session.flush()
+        build_row.agent_run_id = build_run.id
+        await session.flush()
+        build_run_id = str(build_run.id)
+
+    # Enqueue Celery tasks (review + build).
     from app.workers.tasks import run_agent_task
 
-    run_agent_task.delay(str(tenant_id), run_id)
-    return {"queued": run_id}
+    run_agent_task.delay(str(tenant_id), review_run_id)
+    run_agent_task.delay(str(tenant_id), build_run_id)
+    return {"queued": [review_run_id, build_run_id]}

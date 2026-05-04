@@ -33,19 +33,26 @@
 - [x] دعوت‌نامه با توکن و قبول
 - [x] صفحه `/team` برای مدیریت کاربران
 
-## فاز ۴ — چرخه CI/CD
+## فاز ۴ — BuildTestAgent ✅
 
-- [ ] BuildTestAgent با runner
-- [ ] DeployAgent با K8s
-- [ ] صفحه pipeline در UI
+- [x] runner K8s با fallback لوکال در dev/CI
+- [x] LangGraph: build → test → report
+- [x] اجرای خودکار روی PR (webhook)
+- [x] صفحه `/builds` با لاگ لایو
 
-## فاز ۵ — Operate / Monitor
+## فاز ۵ — DeployAgent ✅
+
+- [x] استراتژی rolling / blue-green / canary
+- [x] human-in-the-loop برای محیط prod
+- [x] صفحه `/environments`
+
+## فاز ۶ — Operate / Monitor
 
 - [ ] اتصال Prometheus/Loki
 - [ ] MonitorAgent با alert routing
 - [ ] IncidentAgent با runbook execution
 
-## فاز ۶ — Hardening
+## فاز ۷ — Hardening
 
 - [ ] تست‌های end-to-end
 - [ ] audit logging کامل
