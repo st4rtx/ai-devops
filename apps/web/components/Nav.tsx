@@ -1,6 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const PUBLIC_PATHS = new Set(["/", "/login", "/register"]);
 
 export default function Nav() {
+  const pathname = usePathname() || "/";
+  // Hide the app shell nav on public/marketing pages.
+  if (PUBLIC_PATHS.has(pathname) || pathname.startsWith("/login")) {
+    return null;
+  }
+
   return (
     <nav className="border-b border-border bg-card">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
