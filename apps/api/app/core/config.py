@@ -48,6 +48,18 @@ class Settings(BaseSettings):
     PLATFORM_SCHEMA: str = "platform"
     TENANT_SCHEMA_PREFIX: str = "tenant_"
 
+    # Secret encryption
+    MASTER_KEK: str | None = None
+
+    # GitHub OAuth
+    GITHUB_CLIENT_ID: str | None = None
+    GITHUB_CLIENT_SECRET: str | None = None
+    GITHUB_OAUTH_REDIRECT_URL: str = "http://localhost:3000/integrations/github/callback"
+    GITHUB_WEBHOOK_SECRET: str = "change-me-webhook-secret"
+
+    # Public app URL (used in OAuth state and webhook URLs)
+    APP_PUBLIC_URL: str = "http://localhost:8000"
+
 
 @lru_cache
 def get_settings() -> Settings:

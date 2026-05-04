@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import get_current_user_id, get_tenant_session
+from app.api.v1.deps import get_current_tenant_id, get_current_user_id, get_tenant_session
 from app.models.tenant import AgentRun
 from app.schemas.agent import AgentRunCreate, AgentRunResponse
 
@@ -32,6 +32,7 @@ SUPPORTED_AGENTS = {
 async def create_run(
     payload: AgentRunCreate,
     user_id: UUID = Depends(get_current_user_id),
+    tenant_id: UUID = Depends(get_current_tenant_id),
     session: AsyncSession = Depends(get_tenant_session),
 ):
     if payload.agent_type not in SUPPORTED_AGENTS:
@@ -45,7 +46,16 @@ async def create_run(
     )
     session.add(run)
     await session.flush()
-    # TODO: enqueue Celery task to actually run the agent.
+    run_id = run.id
+
+    # Enqueue Celery task. Import locally to avoid circular import at startup.
+    try:
+        from app.workers.tasks import run_agent_task
+
+        run_agent_task.delay(str(tenant_id), str(run_id))
+    except Exception:  # noqa: BLE001
+        # If broker unreachable, still return the row so UI shows pending.
+        pass
     return run
 
 

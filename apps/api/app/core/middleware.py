@@ -23,7 +23,11 @@ class TenantMiddleware(BaseHTTPMiddleware):
         request.state.user_id = None
         request.state.roles = []
 
-        if request.url.path in PUBLIC_PATHS or request.url.path.startswith("/api/v1/auth/"):
+        if (
+            request.url.path in PUBLIC_PATHS
+            or request.url.path.startswith("/api/v1/auth/")
+            or request.url.path.startswith("/api/v1/webhooks/")
+        ):
             return await call_next(request)
 
         auth = request.headers.get("authorization", "")

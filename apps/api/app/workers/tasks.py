@@ -8,8 +8,10 @@ from sqlalchemy import select
 
 from app.agents.registry import get_agent
 from app.db.session import session_scope
+from app.models.integration import PullRequestReview
 from app.models.platform import Tenant
-from app.models.tenant import AgentRun
+from app.models.tenant import AgentRun, Repository
+from app.realtime.event_bus import bus
 from app.workers.celery_app import celery_app
 
 logger = structlog.get_logger()
@@ -20,13 +22,16 @@ def run_agent_task(tenant_id: str, run_id: str) -> dict:
     return asyncio.run(_run(tenant_id, run_id))
 
 
-async def _run(tenant_id: str, run_id: str) -> dict:
-    # Resolve schema from platform
+async def _resolve_schema(tenant_id: str) -> str:
     async with session_scope(tenant_schema=None) as plat:
         tenant = await plat.scalar(select(Tenant).where(Tenant.id == UUID(tenant_id)))
         if not tenant:
             raise RuntimeError(f"Tenant {tenant_id} not found")
-        schema = tenant.schema_name
+        return tenant.schema_name
+
+
+async def _run(tenant_id: str, run_id: str) -> dict:
+    schema = await _resolve_schema(tenant_id)
 
     async with session_scope(tenant_schema=schema) as session:
         run = await session.get(AgentRun, UUID(run_id))
@@ -36,18 +41,63 @@ async def _run(tenant_id: str, run_id: str) -> dict:
         run.started_at = datetime.now(UTC)
         await session.flush()
 
-        try:
-            agent = get_agent(run.agent_type)
-            state = {"tenant_id": tenant_id, "run_id": run_id, "input": run.input_payload}
-            result = await agent.run(state)
-            run.output_payload = result.get("result", {})
-            run.status = "succeeded"
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("agent_failed", error=str(exc))
-            run.status = "failed"
-            run.error = str(exc)
-        finally:
-            run.finished_at = datetime.now(UTC)
-            await session.flush()
+    await bus.publish(tenant_id, {"type": "agent.run.started", "run_id": run_id})
 
-        return {"run_id": run_id, "status": run.status}
+    output: dict = {}
+    error: str | None = None
+    status = "succeeded"
+    try:
+        agent = get_agent(run.agent_type)
+        state = {"tenant_id": tenant_id, "run_id": run_id, "input": run.input_payload}
+        result = await agent.run(state)
+        output = result.get("result", {}) or {}
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("agent_failed", error=str(exc))
+        status = "failed"
+        error = str(exc)
+
+    async with session_scope(tenant_schema=schema) as session:
+        run = await session.get(AgentRun, UUID(run_id))
+        if run is None:
+            return {"run_id": run_id, "status": "missing"}
+        run.status = status
+        run.error = error
+        run.output_payload = output
+        run.finished_at = datetime.now(UTC)
+        await session.flush()
+
+        # Special handling for code_review: persist PullRequestReview row.
+        if run.agent_type == "code_review" and status == "succeeded":
+            inp = run.input_payload or {}
+            repo: Repository | None = await session.get(
+                Repository, UUID(inp["repository_id"])
+            ) if inp.get("repository_id") else None
+            if repo:
+                review = PullRequestReview(
+                    repository_id=repo.id,
+                    pr_number=inp["pr_number"],
+                    pr_title=inp.get("pr_title", ""),
+                    pr_url=inp.get("pr_url", ""),
+                    head_sha=inp.get("head_sha", ""),
+                    status="completed",
+                    summary=output.get("summary"),
+                    findings=output.get("findings", []),
+                    score=output.get("score"),
+                    agent_run_id=run.id,
+                    posted_comment_url=output.get("comment_url"),
+                )
+                session.add(review)
+                await session.flush()
+
+    await bus.publish(
+        tenant_id,
+        {
+            "type": "agent.run.finished",
+            "run_id": run_id,
+            "status": status,
+            "agent_type": run.agent_type,
+            "summary": output.get("summary"),
+            "score": output.get("score"),
+        },
+    )
+    return {"run_id": run_id, "status": status}

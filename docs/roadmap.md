@@ -16,11 +16,20 @@
 - [ ] مدیریت کاربران و RBAC
 - [ ] اتصال GitHub/GitLab به‌عنوان source
 
-## فاز ۳ — اولین ایجنت end-to-end (Code Review)
+## فاز ۲ — CodeReviewAgent end-to-end ✅
 
-- [ ] CodeReviewAgent کامل
-- [ ] webhook GitHub
-- [ ] نمایش run history و کامنت‌ها در UI
+- [x] رمزنگاری per-tenant سکرت‌ها
+- [x] OAuth GitHub + ذخیره توکن رمزشده
+- [x] webhook GitHub با تأیید امضا
+- [x] CodeReviewAgent با LangGraph + LLM واقعی
+- [x] SSE برای real-time updates
+- [x] صفحات Integrations و Reviews
+
+## فاز ۳ — Provisioning کامل + RBAC
+
+- [ ] namespace جدا K8s + bucket MinIO به ازای هر تنانت
+- [ ] صفحه مدیریت کاربران تنانت
+- [ ] دعوت کاربر و نقش‌ها (owner/admin/member/viewer)
 
 ## فاز ۴ — چرخه CI/CD
 

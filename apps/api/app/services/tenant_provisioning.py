@@ -75,6 +75,38 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             );
             CREATE INDEX IF NOT EXISTS ix_agent_runs_type ON agent_runs (agent_type);
+            CREATE TABLE IF NOT EXISTS integrations (
+                id UUID PRIMARY KEY,
+                provider VARCHAR(40) NOT NULL,
+                external_account_id VARCHAR(120) NOT NULL,
+                external_account_login VARCHAR(120) NOT NULL,
+                encrypted_access_token TEXT NOT NULL,
+                encrypted_refresh_token TEXT,
+                scopes JSONB NOT NULL DEFAULT '[]'::jsonb,
+                metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+                installed_by UUID,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                CONSTRAINT uq_provider_account UNIQUE (provider, external_account_id)
+            );
+            CREATE INDEX IF NOT EXISTS ix_integrations_provider ON integrations (provider);
+            CREATE TABLE IF NOT EXISTS pull_request_reviews (
+                id UUID PRIMARY KEY,
+                repository_id UUID NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+                pr_number INTEGER NOT NULL,
+                pr_title VARCHAR(512) NOT NULL,
+                pr_url VARCHAR(512) NOT NULL,
+                head_sha VARCHAR(80) NOT NULL,
+                status VARCHAR(40) NOT NULL DEFAULT 'pending',
+                summary TEXT,
+                findings JSONB NOT NULL DEFAULT '[]'::jsonb,
+                score INTEGER,
+                agent_run_id UUID,
+                posted_comment_url VARCHAR(512),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_pr_reviews_repo ON pull_request_reviews (repository_id);
             CREATE TABLE IF NOT EXISTS audit_logs (
                 id UUID PRIMARY KEY,
                 actor_id UUID,
