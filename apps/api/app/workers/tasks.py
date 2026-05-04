@@ -90,6 +90,27 @@ async def _run(tenant_id: str, run_id: str) -> dict:
                     build.finished_at = run.finished_at
                     await session.flush()
 
+        # Auto-chain monitor -> incident when runbook.auto_run is true.
+        if run.agent_type == "monitor" and status == "succeeded":
+            inp = run.input_payload or {}
+            tenant_slug = inp.get("tenant_slug")
+            inc_id = output.get("incident_id")
+            rb_id = output.get("runbook_id")
+            if output.get("auto_run") and inc_id and rb_id and tenant_slug:
+                follow = AgentRun(
+                    agent_type="incident",
+                    status="pending",
+                    input_payload={
+                        "tenant_slug": tenant_slug,
+                        "incident_id": inc_id,
+                    },
+                )
+                session.add(follow)
+                await session.flush()
+                from app.workers.tasks import run_agent_task as _self
+
+                _self.delay(tenant_id, str(follow.id))
+
         # Persist Deployment results.
         if run.agent_type == "deploy":
             inp = run.input_payload or {}

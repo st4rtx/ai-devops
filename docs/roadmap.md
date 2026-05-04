@@ -46,11 +46,13 @@
 - [x] human-in-the-loop برای محیط prod
 - [x] صفحه `/environments`
 
-## فاز ۶ — Operate / Monitor
+## فاز ۶ — Operate / Monitor ✅
 
-- [ ] اتصال Prometheus/Loki
-- [ ] MonitorAgent با alert routing
-- [ ] IncidentAgent با runbook execution
+- [x] اتصال Prometheus + Loki (با fallback synthetic در dev)
+- [x] MonitorAgent با alert routing و dedup بر اساس fingerprint
+- [x] IncidentAgent با اجرای runbook روی namespace هر tenant
+- [x] notifier برای Slack و باز کردن GitHub issue
+- [x] صفحات `/monitoring` و `/incidents`
 
 ## فاز ۷ — Hardening
 

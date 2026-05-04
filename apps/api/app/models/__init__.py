@@ -10,3 +10,4 @@ from app.models.tenant import (  # noqa: F401
     Repository,
 )
 from app.models.build import BuildRun, Deployment, Environment  # noqa: F401
+from app.models.incident import Alert, Incident, Runbook  # noqa: F401

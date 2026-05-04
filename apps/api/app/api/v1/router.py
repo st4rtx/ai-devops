@@ -7,8 +7,10 @@ from app.api.v1.endpoints import (
     builds,
     deployments,
     events,
+    incidents,
     integrations,
     members,
+    monitoring,
     projects,
     reviews,
     webhooks,
@@ -28,3 +30,5 @@ api_router.include_router(
 )
 api_router.include_router(builds.router, prefix="/builds", tags=["builds"])
 api_router.include_router(deployments.router, prefix="", tags=["deployments"])
+api_router.include_router(monitoring.router, prefix="", tags=["monitoring"])
+api_router.include_router(incidents.router, prefix="", tags=["incidents"])

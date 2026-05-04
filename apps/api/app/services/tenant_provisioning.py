@@ -170,6 +170,54 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             );
             CREATE INDEX IF NOT EXISTS ix_deployments_env ON deployments (environment_id);
+            CREATE TABLE IF NOT EXISTS runbooks (
+                id UUID PRIMARY KEY,
+                name VARCHAR(120) NOT NULL UNIQUE,
+                description TEXT,
+                match JSONB NOT NULL DEFAULT '{}'::jsonb,
+                steps JSONB NOT NULL DEFAULT '[]'::jsonb,
+                auto_run BOOLEAN NOT NULL DEFAULT FALSE,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE TABLE IF NOT EXISTS incidents (
+                id UUID PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                severity VARCHAR(40) NOT NULL DEFAULT 'warning',
+                status VARCHAR(40) NOT NULL DEFAULT 'open',
+                summary TEXT,
+                runbook_id UUID REFERENCES runbooks(id) ON DELETE SET NULL,
+                runbook_status VARCHAR(40),
+                runbook_logs TEXT,
+                timeline JSONB NOT NULL DEFAULT '[]'::jsonb,
+                github_issue_url VARCHAR(512),
+                opened_by UUID,
+                acknowledged_by UUID,
+                resolved_by UUID,
+                acknowledged_at TIMESTAMPTZ,
+                resolved_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_incidents_status ON incidents (status);
+            CREATE TABLE IF NOT EXISTS alerts (
+                id UUID PRIMARY KEY,
+                fingerprint VARCHAR(255) NOT NULL UNIQUE,
+                name VARCHAR(255) NOT NULL,
+                severity VARCHAR(40) NOT NULL DEFAULT 'warning',
+                status VARCHAR(40) NOT NULL DEFAULT 'firing',
+                summary TEXT,
+                description TEXT,
+                labels JSONB NOT NULL DEFAULT '{}'::jsonb,
+                annotations JSONB NOT NULL DEFAULT '{}'::jsonb,
+                starts_at TIMESTAMPTZ,
+                resolved_at TIMESTAMPTZ,
+                incident_id UUID REFERENCES incidents(id) ON DELETE SET NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_alerts_name ON alerts (name);
+            CREATE INDEX IF NOT EXISTS ix_alerts_fingerprint ON alerts (fingerprint);
             """
         )
     )

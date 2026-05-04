@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     # Public app URL (used in OAuth state and webhook URLs)
     APP_PUBLIC_URL: str = "http://localhost:8000"
 
+    # Observability backends (per-tenant clients fall back to demo mode if unset)
+    PROMETHEUS_URL: str | None = None
+    LOKI_URL: str | None = None
+    ALERTMANAGER_URL: str | None = None
+    SLACK_WEBHOOK_URL: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:
