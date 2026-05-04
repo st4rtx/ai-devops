@@ -34,6 +34,7 @@ class EnvironmentIn(BaseModel):
     kind: str = "dev"
     requires_approval: bool = False
     config: dict = Field(default_factory=dict)
+    server_profile_id: UUID | None = None
 
 
 class EnvironmentOut(BaseModel):
@@ -43,10 +44,17 @@ class EnvironmentOut(BaseModel):
     namespace: str
     requires_approval: bool
     config: dict
+    server_profile_id: UUID | None = None
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class EnvironmentPatch(BaseModel):
+    requires_approval: bool | None = None
+    config: dict | None = None
+    server_profile_id: UUID | None = None
 
 
 @router.get("/environments", response_model=list[EnvironmentOut])
@@ -91,8 +99,33 @@ async def create_environment(
         namespace=ns,
         requires_approval=payload.requires_approval or payload.kind == "prod",
         config=payload.config,
+        server_profile_id=payload.server_profile_id,
     )
     session.add(env)
+    await session.flush()
+    return env
+
+
+@router.patch(
+    "/environments/{environment_id}",
+    response_model=EnvironmentOut,
+    dependencies=[require_role("admin")],
+)
+async def update_environment(
+    environment_id: UUID,
+    payload: EnvironmentPatch,
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    env = await session.get(Environment, environment_id)
+    if not env:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Environment not found")
+    fields_set = payload.model_dump(exclude_unset=True)
+    if "requires_approval" in fields_set and payload.requires_approval is not None:
+        env.requires_approval = payload.requires_approval
+    if "config" in fields_set and payload.config is not None:
+        env.config = payload.config
+    if "server_profile_id" in fields_set:
+        env.server_profile_id = payload.server_profile_id
     await session.flush()
     return env
 
@@ -104,6 +137,7 @@ class DeploymentIn(BaseModel):
     environment_id: UUID
     build_run_id: UUID | None = None
     repository_id: UUID | None = None
+    server_profile_id: UUID | None = None
     image: str | None = None
     git_ref: str | None = None
     strategy: str = "rolling"  # rolling | blue_green | canary
@@ -171,11 +205,13 @@ async def _enqueue_deploy(
     actor_id: UUID,
     session: AsyncSession,
 ) -> AgentRun:
+    server_profile_id = dep.server_profile_id or env.server_profile_id
     agent = AgentRun(
         agent_type="deploy",
         status="pending",
         triggered_by=actor_id,
         input_payload={
+            "tenant_id": str(tenant_id),
             "tenant_slug": tenant_slug,
             "deployment_id": str(dep.id),
             "environment_name": env.name,
@@ -185,6 +221,7 @@ async def _enqueue_deploy(
             "strategy": dep.strategy,
             "repo_full_name": repo_full_name,
             "integration_id": str(integration_id) if integration_id else None,
+            "server_profile_id": str(server_profile_id) if server_profile_id else None,
         },
     )
     session.add(agent)
@@ -239,6 +276,7 @@ async def create_deployment(
         environment_id=env.id,
         build_run_id=payload.build_run_id,
         repository_id=repository_id,
+        server_profile_id=payload.server_profile_id or env.server_profile_id,
         image=image,
         git_ref=git_ref,
         strategy=payload.strategy,

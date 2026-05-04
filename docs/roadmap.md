@@ -62,3 +62,13 @@
 - [x] Backup/DR per-tenant (`pg_dump` schema → S3/MinIO)
 - [x] SecurityHeaders + RateLimit middleware
 - [x] تست‌های e2e (smoke + DB)
+
+## فاز ۸ — BYO Targets (Docker → K8s) ✅
+
+- [x] مدل `ServerProfile` با credentialهای رمزشده per-tenant
+- [x] کانکتور Docker روی SSH (paramiko + `docker compose up -d`)
+- [x] کانکتور Kubernetes خارجی با kubeconfig (`kubectl apply` + `rollout status`)
+- [x] DeployAgent v2 — انتخاب target بر اساس `server_profile_id`
+- [x] endpointهای `/v1/servers` (CRUD + test + deploy)
+- [x] صفحه `/servers` و picker در `/environments`
+- [x] داکیومنت `phase-8-byo-targets.md`

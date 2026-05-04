@@ -31,6 +31,9 @@ export default function Nav() {
           <Link href="/environments" className="hover:text-foreground">
             Environments
           </Link>
+          <Link href="/servers" className="hover:text-foreground">
+            Servers
+          </Link>
           <Link href="/monitoring" className="hover:text-foreground">
             Monitoring
           </Link>

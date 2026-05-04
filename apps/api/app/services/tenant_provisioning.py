@@ -155,6 +155,7 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
                 environment_id UUID NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
                 build_run_id UUID REFERENCES build_runs(id) ON DELETE SET NULL,
                 repository_id UUID REFERENCES repositories(id) ON DELETE SET NULL,
+                server_profile_id UUID,
                 image VARCHAR(255),
                 git_ref VARCHAR(255),
                 strategy VARCHAR(40) NOT NULL DEFAULT 'rolling',
@@ -170,6 +171,7 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             );
             CREATE INDEX IF NOT EXISTS ix_deployments_env ON deployments (environment_id);
+            ALTER TABLE deployments ADD COLUMN IF NOT EXISTS server_profile_id UUID;
             CREATE TABLE IF NOT EXISTS runbooks (
                 id UUID PRIMARY KEY,
                 name VARCHAR(120) NOT NULL UNIQUE,
@@ -230,6 +232,29 @@ async def create_tenant_schema(session: AsyncSession, schema: str) -> None:
             );
             CREATE INDEX IF NOT EXISTS ix_usage_events_kind ON usage_events (kind);
             CREATE INDEX IF NOT EXISTS ix_usage_events_occurred_at ON usage_events (occurred_at);
+            CREATE TABLE IF NOT EXISTS server_profiles (
+                id UUID PRIMARY KEY,
+                name VARCHAR(120) NOT NULL,
+                target_kind VARCHAR(40) NOT NULL,
+                description TEXT,
+                host VARCHAR(255),
+                port INTEGER,
+                username VARCHAR(120),
+                encrypted_private_key TEXT,
+                encrypted_password TEXT,
+                docker_socket VARCHAR(255),
+                encrypted_kubeconfig TEXT,
+                k8s_namespace VARCHAR(80),
+                k8s_context VARCHAR(120),
+                extras JSONB NOT NULL DEFAULT '{}'::jsonb,
+                last_health_status VARCHAR(40),
+                last_health_message TEXT,
+                last_health_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_server_profiles_kind ON server_profiles (target_kind);
+            ALTER TABLE environments ADD COLUMN IF NOT EXISTS server_profile_id UUID;
             """
         )
     )

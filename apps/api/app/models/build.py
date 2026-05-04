@@ -46,6 +46,7 @@ class Environment(Base, UUIDPKMixin, TimestampMixin):
     namespace: Mapped[str] = mapped_column(String(120), nullable=False)
     requires_approval: Mapped[bool] = mapped_column(default=False, nullable=False)
     config: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    server_profile_id: Mapped[UUID | None] = mapped_column(PgUUID(as_uuid=True))
 
 
 class Deployment(Base, UUIDPKMixin, TimestampMixin):
@@ -66,6 +67,7 @@ class Deployment(Base, UUIDPKMixin, TimestampMixin):
         PgUUID(as_uuid=True),
         ForeignKey("repositories.id", ondelete="SET NULL"),
     )
+    server_profile_id: Mapped[UUID | None] = mapped_column(PgUUID(as_uuid=True))
     image: Mapped[str | None] = mapped_column(String(255))
     git_ref: Mapped[str | None] = mapped_column(String(255))
     strategy: Mapped[str] = mapped_column(String(40), default="rolling", nullable=False)

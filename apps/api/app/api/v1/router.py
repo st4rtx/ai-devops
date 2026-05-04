@@ -16,6 +16,7 @@ from app.api.v1.endpoints import (
     monitoring,
     projects,
     reviews,
+    servers,
     sso,
     webhooks,
 )
@@ -40,3 +41,4 @@ api_router.include_router(audit.router, prefix="", tags=["audit"])
 api_router.include_router(sso.router, prefix="", tags=["sso"])
 api_router.include_router(billing.router, prefix="", tags=["billing"])
 api_router.include_router(backups.router, prefix="", tags=["backups"])
+api_router.include_router(servers.router, prefix="", tags=["servers"])

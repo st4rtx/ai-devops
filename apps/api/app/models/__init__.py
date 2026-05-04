@@ -12,3 +12,4 @@ from app.models.tenant import (  # noqa: F401
 from app.models.build import BuildRun, Deployment, Environment  # noqa: F401
 from app.models.incident import Alert, Incident, Runbook  # noqa: F401
 from app.models.billing import UsageEvent  # noqa: F401
+from app.models.server import ServerProfile  # noqa: F401

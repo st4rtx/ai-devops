@@ -11,7 +11,16 @@ type Environment = {
   namespace: string;
   requires_approval: boolean;
   config: Record<string, unknown>;
+  server_profile_id: string | null;
   created_at: string;
+};
+
+type ServerProfile = {
+  id: string;
+  name: string;
+  target_kind: string;
+  host: string | null;
+  last_health_status: string | null;
 };
 
 type Deployment = {
@@ -70,6 +79,8 @@ export default function EnvironmentsPage() {
   const [envName, setEnvName] = useState("");
   const [envKind, setEnvKind] = useState("dev");
   const [requiresApproval, setRequiresApproval] = useState(false);
+  const [envServerProfileId, setEnvServerProfileId] = useState("");
+  const [servers, setServers] = useState<ServerProfile[]>([]);
 
   // Deploy form.
   const [depEnvId, setDepEnvId] = useState("");
@@ -77,18 +88,23 @@ export default function EnvironmentsPage() {
   const [depImage, setDepImage] = useState("");
   const [depRef, setDepRef] = useState("");
   const [depStrategy, setDepStrategy] = useState("rolling");
+  const [depServerProfileId, setDepServerProfileId] = useState("");
 
   async function load() {
     try {
       setError(null);
-      const [e, d, b] = await Promise.all([
+      const [e, d, b, s] = await Promise.all([
         apiFetch<Environment[]>("/v1/environments"),
         apiFetch<Deployment[]>("/v1/deployments"),
         apiFetch<BuildRun[]>("/v1/builds").catch(() => [] as BuildRun[]),
+        apiFetch<ServerProfile[]>("/v1/servers").catch(
+          () => [] as ServerProfile[]
+        ),
       ]);
       setEnvs(e);
       setDeploys(d);
       setBuilds(b);
+      setServers(s);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -109,11 +125,13 @@ export default function EnvironmentsPage() {
           name: envName,
           kind: envKind,
           requires_approval: requiresApproval || envKind === "prod",
+          server_profile_id: envServerProfileId || null,
         }),
       });
       setEnvName("");
       setEnvKind("dev");
       setRequiresApproval(false);
+      setEnvServerProfileId("");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -132,12 +150,14 @@ export default function EnvironmentsPage() {
           image: depImage || null,
           git_ref: depRef || null,
           strategy: depStrategy,
+          server_profile_id: depServerProfileId || null,
         }),
       });
       setDepBuildId("");
       setDepImage("");
       setDepRef("");
       setDepStrategy("rolling");
+      setDepServerProfileId("");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -228,6 +248,24 @@ export default function EnvironmentsPage() {
               Requires approval
             </label>
           </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">
+              Target server (optional — defaults to in-cluster)
+            </label>
+            <select
+              value={envServerProfileId}
+              onChange={(e) => setEnvServerProfileId(e.target.value)}
+              className="w-full rounded-md border border-border px-3 py-2 text-sm"
+            >
+              <option value="">— in-cluster (default) —</option>
+              {servers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} · {s.target_kind}
+                  {s.last_health_status ? ` · ${s.last_health_status}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
           <button
             type="submit"
             className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
@@ -301,6 +339,23 @@ export default function EnvironmentsPage() {
               </select>
             </div>
           </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">
+              Override target server (optional)
+            </label>
+            <select
+              value={depServerProfileId}
+              onChange={(e) => setDepServerProfileId(e.target.value)}
+              className="w-full rounded-md border border-border px-3 py-2 text-sm"
+            >
+              <option value="">— use environment default —</option>
+              {servers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} · {s.target_kind}
+                </option>
+              ))}
+            </select>
+          </div>
           <button
             type="submit"
             className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
@@ -327,6 +382,15 @@ export default function EnvironmentsPage() {
               <div className="text-xs font-mono text-muted-foreground break-all">
                 ns: {env.namespace}
               </div>
+              {env.server_profile_id && (
+                <div className="mt-1 text-xs text-muted-foreground">
+                  target:{" "}
+                  <span className="font-mono">
+                    {servers.find((s) => s.id === env.server_profile_id)?.name ||
+                      env.server_profile_id.slice(0, 8)}
+                  </span>
+                </div>
+              )}
               {env.requires_approval && (
                 <div className="mt-2 inline-block rounded bg-purple-100 px-2 py-0.5 text-xs text-purple-800">
                   approval required
