@@ -25,11 +25,13 @@
 - [x] SSE برای real-time updates
 - [x] صفحات Integrations و Reviews
 
-## فاز ۳ — Provisioning کامل + RBAC
+## فاز ۳ — Provisioning کامل + RBAC ✅
 
-- [ ] namespace جدا K8s + bucket MinIO به ازای هر تنانت
-- [ ] صفحه مدیریت کاربران تنانت
-- [ ] دعوت کاربر و نقش‌ها (owner/admin/member/viewer)
+- [x] namespace جدا K8s + NetworkPolicy + ResourceQuota به ازای هر تنانت
+- [x] bucket MinIO/S3 به ازای هر تنانت
+- [x] نقش‌ها (owner/admin/member/viewer) + `require_role`
+- [x] دعوت‌نامه با توکن و قبول
+- [x] صفحه `/team` برای مدیریت کاربران
 
 ## فاز ۴ — چرخه CI/CD
 

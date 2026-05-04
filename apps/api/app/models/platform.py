@@ -20,6 +20,8 @@ class Tenant(Base, UUIDPKMixin, TimestampMixin):
     schema_name: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     plan: Mapped[str] = mapped_column(String(40), default="free", nullable=False)
+    namespace: Mapped[str | None] = mapped_column(String(80))
+    bucket: Mapped[str | None] = mapped_column(String(80))
 
     memberships: Mapped[list["TenantMembership"]] = relationship(
         back_populates="tenant", cascade="all, delete-orphan"

@@ -17,6 +17,9 @@ export default function Nav() {
           <Link href="/integrations/github" className="hover:text-foreground">
             Integrations
           </Link>
+          <Link href="/team" className="hover:text-foreground">
+            Team
+          </Link>
         </div>
       </div>
     </nav>

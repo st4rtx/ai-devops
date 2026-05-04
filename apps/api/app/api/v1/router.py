@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     auth,
     events,
     integrations,
+    members,
     projects,
     reviews,
     webhooks,
@@ -19,3 +20,7 @@ api_router.include_router(integrations.router, prefix="/integrations", tags=["in
 api_router.include_router(reviews.router, prefix="/reviews", tags=["reviews"])
 api_router.include_router(events.router, prefix="/events", tags=["events"])
 api_router.include_router(webhooks.router, prefix="/webhooks", tags=["webhooks"])
+api_router.include_router(members.router, prefix="/members", tags=["members"])
+api_router.include_router(
+    members.invitation_router, prefix="/invitations", tags=["invitations"]
+)

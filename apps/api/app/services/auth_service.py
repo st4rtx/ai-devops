@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.platform import Tenant, TenantMembership, User
+from app.provisioning.k8s import ensure_namespace, namespace_for
+from app.provisioning.storage import bucket_name_for, ensure_bucket
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.services.tenant_provisioning import create_tenant_schema, schema_name_for
 
@@ -30,8 +32,16 @@ async def register_company(session: AsyncSession, data: RegisterRequest) -> Toke
         raise AuthError("Email already registered")
 
     schema = schema_name_for(data.company_slug)
+    ns = namespace_for(data.company_slug)
+    bucket = bucket_name_for(data.company_slug)
 
-    tenant = Tenant(name=data.company_name, slug=data.company_slug, schema_name=schema)
+    tenant = Tenant(
+        name=data.company_name,
+        slug=data.company_slug,
+        schema_name=schema,
+        namespace=ns,
+        bucket=bucket,
+    )
     user = User(
         email=data.email,
         full_name=data.full_name,
@@ -46,6 +56,15 @@ async def register_company(session: AsyncSession, data: RegisterRequest) -> Toke
 
     # Provision schema in same transaction so a failure rolls everything back.
     await create_tenant_schema(session, schema)
+    # Storage + K8s are best-effort; failures are logged but don't abort signup.
+    try:
+        ensure_bucket(data.company_slug)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("bucket_provision_skipped", error=str(exc))
+    try:
+        ensure_namespace(data.company_slug)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("namespace_provision_skipped", error=str(exc))
 
     logger.info("tenant_registered", tenant_id=str(tenant.id), slug=tenant.slug)
 
